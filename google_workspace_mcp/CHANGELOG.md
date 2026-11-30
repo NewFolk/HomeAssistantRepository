@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.31
+
+- Update workspace-mcp from `2.7.1` to `2.8.0`.
+
 ## 0.2.30
 
 - Refresh the pinned Python 3.15 base image digest.
