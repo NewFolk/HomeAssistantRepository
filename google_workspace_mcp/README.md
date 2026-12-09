@@ -9,8 +9,8 @@ Home Assistant add-on that runs [`workspace-mcp`](https://github.com/taylorwilsd
 - OAuth 2.1 compatible HTTP endpoint for MCP clients (`/mcp`)
 - Scope-plane interop for MCP clients that request `mcp:tools`
 
-Current add-on release: `0.2.33`.
-Runtime: Python `3.15`, workspace-mcp `2.9.0`, FastMCP `4.2.7`, MCP `2.3.0`.
+Current add-on release: `0.2.34`.
+Runtime: Python `3.15`, workspace-mcp `2.10.0`, FastMCP `4.2.8`, MCP `2.3.0`.
 CI builds both supported architectures and checks startup, OAuth discovery/client
 registration, scope filtering, one-time token rotation and upstream retry with a mocked
 Google transport, and registration persistence after container recreation and

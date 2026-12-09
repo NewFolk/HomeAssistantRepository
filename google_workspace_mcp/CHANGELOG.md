@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.34
+
+- Update workspace-mcp from `2.9.0` to `2.10.0`.
+- Update fastmcp from `4.2.7` to `4.2.8`.
+- Refresh the pinned Python 3.15 base image digest.
+
 ## 0.2.33
 
 - Update workspace-mcp from `2.8.0` to `2.9.0`.
