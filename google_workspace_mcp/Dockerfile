@@ -1,4 +1,4 @@
-FROM python:3.15-slim@sha256:41ffdbb4535cfbbf0217721cee1e491b961b3e72f2bd53b5504317a11f3ad381
+FROM python:3.15-slim@sha256:b70a7fb3e60ceaf202ec9643be7d05cfddd334840ec58c54cda64242d743e41d
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
@@ -12,7 +12,7 @@ RUN apt-get update \
     && rm -rf /var/lib/apt/lists/*
 
 RUN pip install --no-cache-dir --upgrade pip \
-    && pip install --no-cache-dir workspace-mcp==2.10.0 fastmcp==4.2.8 mcp==2.3.0
+    && pip install --no-cache-dir workspace-mcp==2.10.1 fastmcp==4.2.9 mcp==2.3.0
 
 COPY run.sh /run.sh
 COPY patches/sitecustomize.py /opt/google_workspace_mcp_patch/sitecustomize.py
