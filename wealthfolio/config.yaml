@@ -1,0 +1,29 @@
+name: Wealthfolio for Home Assistant
+version: "0.1.0"
+slug: wealthfolio
+description: Self-hosted investment tracking with optional native MCP access.
+url: https://github.com/NewFolk/HomeAssistantRepository/tree/main/wealthfolio
+stage: experimental
+startup: services
+init: false
+arch:
+  - amd64
+  - aarch64
+backup: cold
+webui: http://[HOST]:[PORT:8088]/
+ports:
+  8088/tcp: null
+ports_description:
+  8088/tcp: Wealthfolio web UI and optional authenticated MCP over HTTP
+options:
+  mcp_enabled: false
+  allowed_origins: []
+  secure_cookie: false
+  log_level: info
+schema:
+  password_hash: "password?"
+  mcp_enabled: bool
+  allowed_origins:
+    - str
+  secure_cookie: bool
+  log_level: list(error|warn|info)

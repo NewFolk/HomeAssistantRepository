@@ -1,0 +1,18 @@
+configuration:
+  password_hash:
+    name: Password hash
+    description: Required to start. Paste a locally generated Argon2id hash, including all dollar signs.
+  mcp_enabled:
+    name: Native MCP server
+    description: Enable scoped access tokens and Streamable HTTP at /mcp. Tool calls are audited.
+  allowed_origins:
+    name: Allowed browser origins
+    description: Add explicit HTTP(S) origins for a reverse proxy that changes the Host header. Use no path or trailing slash.
+  secure_cookie:
+    name: Require HTTPS for session cookies
+    description: Enable when accessing Wealthfolio exclusively over HTTPS. Otherwise the upstream automatic policy is used.
+  log_level:
+    name: Log level
+    description: Choose the verbosity of Wealthfolio server logs.
+network:
+  8088/tcp: Wealthfolio web UI and optional authenticated MCP over HTTP

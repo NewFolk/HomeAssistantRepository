@@ -21,6 +21,11 @@ automatically after full CI, including major releases. Failed tests block public
   - Automatic tested runtime releases for `amd64` and `aarch64`, including upgrade checks.
   - No separate MCP host/VM required on this stage.
 
+- **Wealthfolio for Home Assistant** (`wealthfolio`)
+  - Self-hosted investment tracking for amd64 and aarch64.
+  - Native password login, encrypted SQLite storage, and optional scoped MCP for OpenClaw.
+  - Experimental. Start with the [local installation guide](wealthfolio/DOCS.md).
+
 ## Add this repository to Home Assistant
 
 1. Open **Settings → Add-ons → Add-on Store**
