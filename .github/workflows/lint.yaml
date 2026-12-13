@@ -26,6 +26,16 @@ on:
         default: ""
         type: string
 
+      wealthfolio_baseline_ref:
+        description: Exact published commit for the Wealthfolio upgrade test
+        required: false
+        type: string
+      wealthfolio_export:
+        description: Save the scanned and tested Wealthfolio images for a release
+        required: false
+        type: boolean
+        default: false
+
 permissions:
   contents: read
 
@@ -44,6 +54,7 @@ jobs:
         addon:
           - google_workspace_mcp
           - openlist
+          - wealthfolio
     steps:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -93,7 +104,7 @@ jobs:
 
       - name: Check shell syntax
         run: |
-          for script in openlist/run.sh openlist/prepare-config.sh; do
+          for script in openlist/run.sh openlist/prepare-config.sh wealthfolio/run.sh; do
             sh -n "${script}"
           done
           for script in google_workspace_mcp/run.sh openlist/tests/smoke.sh; do
@@ -101,7 +112,14 @@ jobs:
           done
 
       - name: Run ShellCheck
-        run: shellcheck openlist/run.sh openlist/prepare-config.sh google_workspace_mcp/run.sh openlist/tests/smoke.sh
+        run: shellcheck openlist/run.sh openlist/prepare-config.sh google_workspace_mcp/run.sh openlist/tests/smoke.sh wealthfolio/run.sh
+
+      - name: Lint Wealthfolio workflow YAML
+        run: |
+          docker run --rm \
+            --volume "$GITHUB_WORKSPACE:/repo:ro" --workdir /repo \
+            docker.io/rhysd/actionlint:1.7.12@sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667 \
+            .github/workflows/lint.yaml .github/workflows/update-wealthfolio.yaml .github/workflows/release-wealthfolio.yaml
 
   google-workspace-mcp:
     name: Google Workspace MCP (${{ matrix.arch }})
@@ -210,3 +228,73 @@ jobs:
 
       - name: Test Ingress admin authentication boundaries
         run: python3 openlist/tests/ingress-auth-smoke.py local/openlist-addon:test
+
+  wealthfolio:
+    name: Wealthfolio (${{ matrix.arch }})
+    needs: [lint, shell]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 20
+    env:
+      BASELINE_REF: ${{ inputs.wealthfolio_baseline_ref || github.event.pull_request.base.sha }}
+      ARCH: ${{ matrix.arch }}
+      IMAGE: local/wealthfolio-addon:test-${{ matrix.arch }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: amd64
+            runner: ubuntu-latest
+          - arch: aarch64
+            runner: ubuntu-24.04-arm
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref || github.sha }}
+          persist-credentials: false
+
+      - name: Build the candidate
+        shell: bash
+        run: |
+          version="$(awk -F '"' '/^version: / {print $2}' wealthfolio/config.yaml)"
+          test -n "$version"
+          docker build --build-arg "BUILD_ARCH=$ARCH" --build-arg "BUILD_VERSION=$version" \
+            --label "org.opencontainers.image.revision=$(git rev-parse HEAD)" \
+            --tag "$IMAGE" wealthfolio
+
+      - name: Check out the published upgrade baseline
+        if: env.BASELINE_REF != ''
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.BASELINE_REF }}
+          path: .ci/wealthfolio-baseline
+          persist-credentials: false
+
+      - name: Test runtime, backup and upgrades
+        shell: bash
+        run: |
+          baseline=.ci/wealthfolio-baseline/wealthfolio
+          if [[ -f "$baseline/Dockerfile" ]] && ! diff -qr "$baseline" wealthfolio; then
+            docker build --build-arg "BUILD_ARCH=$ARCH" --tag local/wealthfolio-addon:baseline "$baseline"
+            python3 wealthfolio/tests/smoke.py "$IMAGE" local/wealthfolio-addon:baseline
+          else
+            python3 wealthfolio/tests/smoke.py "$IMAGE"
+          fi
+
+      - name: Scan the exact tested image
+        shell: bash
+        run: |
+          docker save "$IMAGE" --output "$RUNNER_TEMP/wealthfolio-$ARCH.tar"
+          docker run --rm \
+            --volume "$RUNNER_TEMP/wealthfolio-$ARCH.tar:/image.tar:ro" \
+            ghcr.io/aquasecurity/trivy:0.73.0@sha256:7cced7cae583819fc7806d4cbc0dbbc7cad18b99f7d3e235192e6da8c091045c \
+            image --input /image.tar --no-progress --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1
+
+      - name: Save the tested image for release
+        if: inputs.wealthfolio_export
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: wealthfolio-${{ env.ARCH }}
+          path: ${{ runner.temp }}/wealthfolio-${{ env.ARCH }}.tar
+          if-no-files-found: error
+          retention-days: 2
+          compression-level: 0
