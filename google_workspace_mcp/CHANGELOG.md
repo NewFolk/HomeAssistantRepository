@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.37
+
+- Update fastmcp from `4.2.9` to `4.2.10`.
+
 ## 0.2.36
 
 - Update workspace-mcp from `2.10.1` to `2.10.2`.
