@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.38
+
+- Update mcp from `2.3.0` to `2.4.0`.
+- Refresh the pinned Python 3.15 base image digest.
+
 ## 0.2.37
 
 - Update fastmcp from `4.2.9` to `4.2.10`.
