@@ -1,10 +1,16 @@
-FROM ghcr.io/wealthfolio/wealthfolio:3.13.1@sha256:a51bf08440ec3c517b728e4d5a7d9134cc564e1749eec45bd4f0b7f39573336e
+FROM ghcr.io/wealthfolio/wealthfolio:3.14.0@sha256:71874b5f061ef7ce3f99fb6140e47e689ff9097aed2cce5054e3f3134ece02a4
 
-ARG BUILD_VERSION="0.1.0"
+ARG BUILD_VERSION="0.1.1"
 ARG BUILD_ARCH
+ARG ALPINE_BRANCH="3.24"
+ARG BUSYBOX_MIN_VERSION="1.37.0-r35"
 
 USER root
-RUN apk upgrade --no-cache && apk add --no-cache jq openssl su-exec tini
+RUN test "$(cut -d. -f1,2 /etc/alpine-release)" = "$ALPINE_BRANCH" \
+    && apk upgrade --no-cache \
+    && apk add --no-cache "busybox>=$BUSYBOX_MIN_VERSION" \
+       "busybox-binsh>=$BUSYBOX_MIN_VERSION" "ssl_client>=$BUSYBOX_MIN_VERSION" \
+       jq openssl su-exec tini
 
 COPY --chmod=0755 run.sh /usr/local/bin/wealthfolio-ha
 COPY options.jq /usr/local/share/wealthfolio-ha/options.jq
