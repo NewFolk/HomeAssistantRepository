@@ -1,5 +1,5 @@
 name: Wealthfolio for Home Assistant
-version: "0.1.0"
+version: "0.1.1"
 slug: wealthfolio
 description: Self-hosted investment tracking with optional native MCP access.
 url: https://github.com/NewFolk/HomeAssistantRepository/tree/main/wealthfolio
