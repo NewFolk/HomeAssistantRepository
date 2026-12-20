@@ -1,6 +1,6 @@
-FROM ghcr.io/wealthfolio/wealthfolio:3.13.1@sha256:a51bf08440ec3c517b728e4d5a7d9134cc564e1749eec45bd4f0b7f39573336e
+FROM ghcr.io/wealthfolio/wealthfolio:3.14.0@sha256:71874b5f061ef7ce3f99fb6140e47e689ff9097aed2cce5054e3f3134ece02a4
 
-ARG BUILD_VERSION="0.1.0"
+ARG BUILD_VERSION="0.1.1"
 ARG BUILD_ARCH
 
 USER root
