@@ -80,6 +80,7 @@ jobs:
     uses: ./.github/workflows/lint.yaml
     with:
       ref: ${{ needs.prepare.outputs.sha }}
+      wealthfolio_baseline_ref: ${{ needs.prepare.outputs.base }}
 
   merge:
     needs: [prepare, validate]

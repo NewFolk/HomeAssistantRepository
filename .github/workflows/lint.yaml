@@ -235,7 +235,7 @@ jobs:
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 20
     env:
-      BASELINE_REF: ${{ inputs.wealthfolio_baseline_ref || github.event.pull_request.base.sha }}
+      BASELINE_REF: ${{ inputs.wealthfolio_baseline_ref || inputs.google_workspace_baseline_ref || github.event.pull_request.base.sha || github.event.before }}
       ARCH: ${{ matrix.arch }}
       IMAGE: local/wealthfolio-addon:test-${{ matrix.arch }}
     strategy:
@@ -250,7 +250,16 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ inputs.ref || github.sha }}
+          fetch-depth: 2
           persist-credentials: false
+
+      - name: Resolve the previous published revision for default-branch CI
+        if: env.BASELINE_REF == '' && github.workflow == 'CI' && github.event_name == 'workflow_dispatch' && github.ref_name == github.event.repository.default_branch && github.ref_type == 'branch'
+        shell: bash
+        run: |
+          if parent="$(git rev-parse --verify HEAD^)"; then
+            echo "BASELINE_REF=$parent" >> "$GITHUB_ENV"
+          fi
 
       - name: Build the candidate
         shell: bash
@@ -282,12 +291,29 @@ jobs:
 
       - name: Scan the exact tested image
         shell: bash
+        env:
+          EXPORT_IMAGE: ${{ inputs.wealthfolio_export }}
         run: |
           docker save "$IMAGE" --output "$RUNNER_TEMP/wealthfolio-$ARCH.tar"
+          status=0
           docker run --rm \
             --volume "$RUNNER_TEMP/wealthfolio-$ARCH.tar:/image.tar:ro" \
             ghcr.io/aquasecurity/trivy:0.73.0@sha256:7cced7cae583819fc7806d4cbc0dbbc7cad18b99f7d3e235192e6da8c091045c \
-            image --input /image.tar --no-progress --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1
+            image --input /image.tar --no-progress --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed --exit-code 42 || status=$?
+
+          baseline=.ci/wealthfolio-baseline
+          # Keep findings visible for the published package. Block every changed
+          # Wealthfolio package and every image export, as well as scanner errors.
+          if [[ "$status" == 42 && "$EXPORT_IMAGE" != true && -d "$baseline/wealthfolio" ]] \
+            && candidate_tree="$(git rev-parse HEAD:wealthfolio)" \
+            && published_tree="$(git -C "$baseline" rev-parse HEAD:wealthfolio)" \
+            && [[ "$candidate_tree" == "$published_tree" ]]; then
+            message="Trivy found fixable HIGH/CRITICAL vulnerabilities in the unchanged Wealthfolio package ($ARCH). Wealthfolio releases remain blocked until the scan passes."
+            echo "::warning title=Wealthfolio vulnerability scan::$message"
+            echo "$message" >> "$GITHUB_STEP_SUMMARY"
+          else
+            exit "$status"
+          fi
 
       - name: Save the tested image for release
         if: inputs.wealthfolio_export
