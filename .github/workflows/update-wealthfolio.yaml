@@ -2,7 +2,7 @@ name: Update Wealthfolio
 
 on:
   schedule:
-    - cron: "43 8 * * *"
+    - cron: "43 2,8,14,20 * * *"
   workflow_dispatch:
 
 permissions:
@@ -29,7 +29,7 @@ jobs:
         with:
           ref: main
           persist-credentials: false
-      - name: Synchronize the latest stable release
+      - name: Synchronize the latest stable release and BusyBox revisions
         id: update
         env:
           GH_TOKEN: ${{ github.token }}
@@ -41,11 +41,13 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           UPSTREAM_TAG: ${{ steps.update.outputs.tag }}
+          BUSYBOX_VERSION: ${{ steps.update.outputs.busybox }}
+          UPDATE_TARGET: ${{ steps.update.outputs.target }}
         shell: bash
         run: |
           set -euo pipefail
           base="$(git rev-parse HEAD)"
-          branch="automation/wealthfolio-${UPSTREAM_TAG}-${base:0:12}"
+          branch="automation/wealthfolio-${UPDATE_TARGET}-${base:0:12}"
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           gh auth setup-git
@@ -58,14 +60,14 @@ jobs:
             git checkout -b "${branch}"
             git add wealthfolio/Dockerfile wealthfolio/config.yaml wealthfolio/CHANGELOG.md
             git diff --cached --check
-            git commit -m "Update Wealthfolio to ${UPSTREAM_TAG}"
+            git commit -m "Update Wealthfolio ${UPSTREAM_TAG} and BusyBox minimum to ${BUSYBOX_VERSION}"
             git push origin "HEAD:refs/heads/${branch}"
             sha="$(git rev-parse HEAD)"
           fi
           pr="$(gh pr list --head "${branch}" --base main --state open --json number --jq '.[0].number // empty')"
           if [ -z "${pr}" ]; then
-            printf 'Updates the pinned Wealthfolio image and HA release metadata together.\n\nThe Update Wealthfolio workflow runs the complete reusable CI against this exact commit before merging.\n\nValidation: %s/%s/actions/runs/%s\n' "${GITHUB_SERVER_URL}" "${GH_REPO}" "${GITHUB_RUN_ID}" > /tmp/update-body.md
-            url="$(gh pr create --head "${branch}" --base main --title "Update Wealthfolio to ${UPSTREAM_TAG}" --body-file /tmp/update-body.md)"
+            printf 'Updates the pinned Wealthfolio image, Alpine BusyBox minimum and HA release metadata together.\n\nThe Update Wealthfolio workflow runs the complete reusable CI against this exact commit before merging.\n\nValidation: %s/%s/actions/runs/%s\n' "${GITHUB_SERVER_URL}" "${GH_REPO}" "${GITHUB_RUN_ID}" > /tmp/update-body.md
+            url="$(gh pr create --head "${branch}" --base main --title "Update Wealthfolio ${UPSTREAM_TAG} and BusyBox minimum ${BUSYBOX_VERSION}" --body-file /tmp/update-body.md)"
             pr="${url##*/}"
           fi
           {
