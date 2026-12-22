@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.39
+
+- Update fastmcp from `4.2.10` to `4.2.11`.
+
 ## 0.2.38
 
 - Update mcp from `2.3.0` to `2.4.0`.
