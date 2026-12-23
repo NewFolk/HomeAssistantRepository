@@ -1,6 +1,6 @@
-FROM ghcr.io/wealthfolio/wealthfolio:3.14.0@sha256:71874b5f061ef7ce3f99fb6140e47e689ff9097aed2cce5054e3f3134ece02a4
+FROM ghcr.io/wealthfolio/wealthfolio:3.14.1@sha256:083fc9542e855fa9f9ef67e3c67ab330bdea4ef8ff17e59f43ec722bff9c2530
 
-ARG BUILD_VERSION="0.1.1"
+ARG BUILD_VERSION="0.1.2"
 ARG BUILD_ARCH
 ARG ALPINE_BRANCH="3.24"
 ARG BUSYBOX_MIN_VERSION="1.37.0-r35"
