@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.2
+
+- Update Wealthfolio from `3.14.0` to `3.14.1` with a pinned image digest.
+
 ## 0.1.1
 
 - Update Wealthfolio from `3.13.1` to `3.14.0` with a pinned image digest.
