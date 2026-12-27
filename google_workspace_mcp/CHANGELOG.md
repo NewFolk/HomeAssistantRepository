@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.41
+
+- Update workspace-mcp from `2.11.0` to `2.11.2`.
+
 ## 0.2.40
 
 - Update workspace-mcp from `2.10.2` to `2.11.0`.
