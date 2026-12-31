@@ -38,9 +38,21 @@ def main(image, baseline=None):
                 docker("cp", tests / script, f"{mock}:/tmp/{script}")
             docker("start", mock)
             docker("exec", "-d", mock, "python3", "/tmp/supervisor.py")
-            for mode, candidate, storage in (("seed", baseline or image, volume),
-                                             ("recreate", image, volume), ("restore", image, restored)):
-                options["mcp_enabled"] = mode == "seed"
+            for mode, candidate, storage in (
+                ("seed", baseline or image, volume),
+                ("recreate", image, volume),
+                ("restore", image, restored),
+                ("tei", image, restored),
+                ("cohere", image, restored),
+            ):
+                options["mcp_enabled"] = mode in ("seed", "recreate", "restore")
+                # All fixture routes return identical vectors. Only change providers after restore.
+                if mode == "tei":
+                    options.update(embeddings_provider="tei", embeddings_base_url="http://provider:8000/embedding",
+                                   reranker_provider="tei", reranker_base_url="http://provider:8000/ranking")
+                elif mode == "cohere":
+                    options.update(reranker_provider="cohere", reranker_model="fixture-model",
+                                   reranker_api_key="fixture-rank", reranker_base_url="http://provider:8000/custom/v2/rerank")
                 config.write_text(json.dumps(options))
                 docker("create", "--init", "--name", app, "--network", network, "--network-alias", "memory",
                        "--volume", f"{storage}:/data", candidate)
@@ -49,6 +61,11 @@ def main(image, baseline=None):
                 docker("cp", config, f"{mock}:/tmp/options.json")
                 docker("start", app)
                 docker("exec", mock, "python3", "/tmp/client.py", mode)
+                if mode == "tei":
+                    docker("exec", mock, "test", "-f", "/tmp/tei-embedding")
+                    docker("exec", mock, "test", "-f", "/tmp/tei-rerank")
+                if mode == "cohere":
+                    docker("exec", mock, "test", "-f", "/tmp/cohere-rerank")
                 if mode == "recreate":
                     from ingress import check_ingress
                     address = docker("port", mock, "8001/tcp", capture_output=True, text=True).stdout.strip()

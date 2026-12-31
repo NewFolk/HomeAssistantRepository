@@ -1,46 +1,46 @@
 configuration:
   api_key:
     name: Memory API key
-    description: Required. A random bearer secret of at least 32 characters for trusted REST and MCP clients.
+    description: Required. Use at least 32 random printable ASCII characters without spaces. Must differ from the Web UI key.
   ui_key:
     name: Web UI access key
-    description: Required. A separate random secret of at least 32 characters for the administrator login.
+    description: Required. Use a different random secret of at least 32 characters for administrator login, including through Ingress.
   llm_provider:
     name: Language model provider
-    description: Service used to extract facts, consolidate memories and generate reflections.
+    description: Select the service for extraction and reflection. Set the model and API key. Ollama requires an endpoint and usually needs no key.
   llm_model:
     name: Language model
     description: Model identifier accepted by your chosen LLM service.
   llm_api_key:
     name: Language model API key
-    description: Credential for the language model service.
+    description: Required except for Ollama. Use local for a keyless OpenAI-compatible endpoint. Clear old credentials when switching services.
   llm_base_url:
     name: Language model endpoint
-    description: Override the upstream default URL for the selected provider.
+    description: Required for Ollama (for example http://inference.lan:11434/v1). Leave blank for the hosted provider default.
   embeddings_provider:
     name: Embedding provider
-    description: Use an OpenAI-compatible API or a Hugging Face Text Embeddings Inference server.
+    description: OpenAI requires a model and a key. TEI requires the embedding endpoint and selects its model server-side.
   embeddings_model:
     name: Embedding model
     description: Model identifier for the OpenAI-compatible API. A TEI server selects its own model.
   embeddings_api_key:
     name: Embedding API key
-    description: Set for a separate OpenAI-compatible service. Keyless endpoints accept a placeholder.
+    description: Required unless both services use the same OpenAI-compatible URL or you use TEI. Use local for a keyless OpenAI-compatible server.
   embeddings_base_url:
     name: Embedding endpoint
-    description: OpenAI-compatible base URL (usually ending in /v1) or the root of your TEI server.
+    description: Required for TEI (server root). For OpenAI-compatible embeddings use the API base, usually ending in /v1.
   reranker_provider:
     name: Reranking
-    description: RRF uses fused search rankings. TEI and Cohere-compatible servers can rescore candidates.
+    description: RRF needs no extra service. TEI requires an endpoint. Cohere requires a model and API key.
   reranker_base_url:
     name: Reranking endpoint
-    description: Root of a TEI server or the base URL of a Cohere-compatible reranker.
+    description: Required for TEI (server root). For custom Cohere services enter the full rerank URL, including its path. Leave blank for hosted Cohere.
   reranker_model:
     name: Reranking model
-    description: Model identifier for the Cohere-compatible provider.
+    description: Required for Cohere. TEI selects its model server-side. RRF ignores this field.
   reranker_api_key:
     name: Reranking API key
-    description: Credential for the Cohere-compatible provider.
+    description: Required for Cohere. Use a separate credential for a custom rerank service. TEI and RRF ignore this field.
   mcp_enabled:
     name: Enable MCP
     description: Serve Hindsight's built-in MCP endpoint on the memory API port.

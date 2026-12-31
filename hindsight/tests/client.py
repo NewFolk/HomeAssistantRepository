@@ -41,7 +41,11 @@ async def check_tools(url, auth):
             async with ClientSession(read, write) as session:
                 await session.initialize()
                 names = {tool.name for tool in (await session.list_tools()).tools}
-                assert {"retain", "recall"} <= names, names
+                assert {"retain", "recall", "reflect"} <= names, names
+                result = await session.call_tool("recall", {
+                    "query": "What is the project codename?", "types": ["world"], "budget": "low",
+                })
+                assert not result.isError and any(FACT in item.text for item in result.content if item.type == "text")
 
 
 def main(mode):
@@ -74,7 +78,6 @@ def main(mode):
     accept = {"Accept": "application/json, text/event-stream"}
     if keys["mcp_enabled"]:
         request(mcp, rpc, accept, status=401)
-        asyncio.run(check_tools(mcp, auth))
     else:
         request(mcp, rpc, {**accept, **auth}, status=404)
 
@@ -89,6 +92,8 @@ def main(mode):
         "query": "What is the project codename?", "types": ["world"], "budget": "low",
     }, auth))["results"]
     assert any(FACT in fact["text"] for fact in results), "Stored Unicode fact missing from recall"
+    if keys["mcp_enabled"]:
+        asyncio.run(check_tools(mcp, auth))
     print(f"{mode}: UI, REST, MCP and Unicode memory checks passed", flush=True)
 
 
