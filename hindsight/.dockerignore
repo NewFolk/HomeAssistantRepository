@@ -2,3 +2,5 @@
 !run.py
 !LICENSE
 !NOTICE.md
+!ingress.conf
+!start.sh

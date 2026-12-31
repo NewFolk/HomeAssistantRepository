@@ -83,7 +83,7 @@ def main():
     os.environ.pop("SUPERVISOR_TOKEN", None)
     os.environ.pop("HASSIO_TOKEN", None)
     os.environ.update(env, HOME=str(home), USER=user.pw_name, LOGNAME=user.pw_name)
-    os.execv("/app/start-all.sh", ["/app/start-all.sh"])
+    os.execv("/usr/local/bin/hindsight-ha", ["/usr/local/bin/hindsight-ha"])
 
 
 if __name__ == "__main__":

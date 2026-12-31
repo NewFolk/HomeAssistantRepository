@@ -1,10 +1,15 @@
 FROM images.hindsight.ai/hindsight:1.4.1-slim@sha256:3a5bb2e759240270e4ee789cdefe452d0207a13be58cc14eaf93dbed3a58e679
 
-ARG BUILD_VERSION="0.1.0"
+ARG BUILD_VERSION="0.1.1"
 ARG BUILD_ARCH
 USER root
-RUN usermod -d /data/hindsight hindsight
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends nginx \
+    && rm -rf /var/lib/apt/lists/* \
+    && usermod -d /data/hindsight hindsight
 
+COPY ingress.conf /etc/hindsight-ingress.conf
+COPY --chmod=0755 start.sh /usr/local/bin/hindsight-ha
 COPY run.py /usr/local/lib/hindsight-ha/run.py
 COPY LICENSE NOTICE.md /usr/local/share/hindsight-ha/
 

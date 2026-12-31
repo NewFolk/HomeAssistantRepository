@@ -1,10 +1,10 @@
 configuration:
   api_key:
     name: Memory API key
-    description: A random bearer secret of at least 32 characters for trusted REST and MCP clients.
+    description: Required. A random bearer secret of at least 32 characters for trusted REST and MCP clients.
   ui_key:
     name: Web UI access key
-    description: A separate random secret of at least 32 characters for the administrator login.
+    description: Required. A separate random secret of at least 32 characters for the administrator login.
   llm_provider:
     name: Language model provider
     description: Service used to extract facts, consolidate memories and generate reflections.
@@ -46,4 +46,4 @@ configuration:
     description: Serve Hindsight's built-in MCP endpoint on the memory API port.
 network:
   8888/tcp: REST and MCP for trusted clients
-  9999/tcp: Administrator web UI
+  9999/tcp: Optional direct web UI outside Home Assistant Ingress

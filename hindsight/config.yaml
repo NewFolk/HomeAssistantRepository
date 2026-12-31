@@ -1,5 +1,5 @@
 name: Hindsight
-version: "0.1.0"
+version: "0.1.1"
 slug: hindsight
 description: Shared long-term memory for AI agents with a web UI, REST API and MCP.
 url: https://github.com/NewFolk/HomeAssistantRepository/tree/main/hindsight
@@ -10,13 +10,14 @@ arch:
 startup: services
 timeout: 75
 backup: cold
-webui: http://[HOST]:[PORT:9999]/
+ingress: true
+panel_icon: mdi:memory
 ports:
   8888/tcp: null
   9999/tcp: null
 ports_description:
   8888/tcp: Key-authenticated memory API and MCP
-  9999/tcp: Control Plane web UI with a separate login key
+  9999/tcp: Optional standalone UI outside Home Assistant Ingress
 options:
   llm_provider: openai
   llm_model: gpt-4o-mini
@@ -25,8 +26,8 @@ options:
   reranker_provider: rrf
   mcp_enabled: true
 schema:
-  api_key: password?
-  ui_key: password?
+  api_key: password(32,)
+  ui_key: password(32,)
   llm_provider: list(openai|anthropic|gemini|ollama|openrouter|groq)
   llm_model: str
   llm_api_key: password?

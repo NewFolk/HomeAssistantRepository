@@ -108,12 +108,12 @@ jobs:
           for script in openlist/run.sh openlist/prepare-config.sh wealthfolio/run.sh; do
             sh -n "${script}"
           done
-          for script in google_workspace_mcp/run.sh openlist/tests/smoke.sh; do
+          for script in google_workspace_mcp/run.sh openlist/tests/smoke.sh hindsight/start.sh; do
             bash -n "${script}"
           done
 
       - name: Run ShellCheck
-        run: shellcheck openlist/run.sh openlist/prepare-config.sh google_workspace_mcp/run.sh openlist/tests/smoke.sh wealthfolio/run.sh
+        run: shellcheck openlist/run.sh openlist/prepare-config.sh google_workspace_mcp/run.sh openlist/tests/smoke.sh wealthfolio/run.sh hindsight/start.sh
 
       - name: Lint release workflow YAML
         run: |
@@ -224,6 +224,9 @@ jobs:
 
       - name: Run smoke and persistence tests
         run: ./openlist/tests/smoke.sh local/openlist-addon:test "${{ steps.versions.outputs.upstream }}"
+
+      - name: Check Hindsight required keys against Supervisor
+        run: python3 hindsight/tests/options.py .ci/supervisor
 
       - name: Test Supervisor option save and container restart contract
         run: python3 openlist/tests/supervisor-options.py .ci/supervisor local/openlist-addon:test
@@ -360,7 +363,12 @@ jobs:
           path: .ci/hindsight-baseline
           persist-credentials: false
 
-      - name: Test authenticated UI, REST, MCP, persisted memory and cold restore
+      - name: Install browser for Ingress acceptance
+        run: |
+          python3 -m pip install playwright==1.66.1
+          python3 -m playwright install --with-deps --only-shell chromium
+
+      - name: Test Ingress, authenticated UI, REST, MCP, persisted memory and cold restore
         shell: bash
         run: |
           baseline=.ci/hindsight-baseline/hindsight
