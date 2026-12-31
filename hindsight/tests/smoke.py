@@ -28,14 +28,16 @@ def main(image, baseline=None):
             "reranker_provider": "rrf",
         }
         try:
-            docker("network", "create", "--internal", network)
+            docker("network", "create", "--internal", "--subnet", "172.30.32.0/24", network)
             for name in (volume, restored):
                 docker("volume", "create", name)
-            docker("create", "--name", mock, "--network", network, "--network-alias", "provider",
+            docker("create", "--name", mock, "--publish", "127.0.0.1::8001",
                    "--entrypoint", "python3", image, "/tmp/provider.py")
-            for script in ("provider.py", "client.py"):
+            docker("network", "connect", "--ip", "172.30.32.2", "--alias", "provider", network, mock)
+            for script in ("provider.py", "client.py", "supervisor.py"):
                 docker("cp", tests / script, f"{mock}:/tmp/{script}")
             docker("start", mock)
+            docker("exec", "-d", mock, "python3", "/tmp/supervisor.py")
             for mode, candidate, storage in (("seed", baseline or image, volume),
                                              ("recreate", image, volume), ("restore", image, restored)):
                 options["mcp_enabled"] = mode == "seed"
@@ -47,6 +49,15 @@ def main(image, baseline=None):
                 docker("cp", config, f"{mock}:/tmp/options.json")
                 docker("start", app)
                 docker("exec", mock, "python3", "/tmp/client.py", mode)
+                if mode == "recreate":
+                    from ingress import check_ingress
+                    address = docker("port", mock, "8001/tcp", capture_output=True, text=True).stdout.strip()
+                    check_ingress("http://" + address, options["ui_key"])
+                    docker("run", "--rm", "--network", network, "--entrypoint", "python3", image, "-c",
+                           "import http.client; c = http.client.HTTPConnection('memory', 8099); "
+                           "c.request('GET', '/api/banks', headers={'X-Forwarded-For': '172.30.32.2', "
+                           "'X-Forwarded-Prefix': '/api/hassio_ingress/test-session'}); "
+                           "assert c.getresponse().status == 403")
                 docker("stop", "--timeout", "75", app)
                 status = docker("inspect", "-f", "{{.State.ExitCode}}", app, capture_output=True, text=True)
                 assert status.stdout.strip() == "0", f"Unclean shutdown: {status.stdout.strip()}"

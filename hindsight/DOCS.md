@@ -12,19 +12,25 @@
    For an entirely self-hosted setup, use the example below. Model services
    receive the texts they process. Check their retention terms before adding
    private material.
-4. To open the UI directly, enable its host port in **Network** (container
-   port 9999). For another HA app, use the internal hostname shown on the app
-   info page with the container port. Port 8888 only needs a host mapping for
-   clients outside the add-on network.
-5. Start the app. Wait for the database migrations and Control Plane startup,
-   select **Open Web UI**, sign in with `ui_key` and create a test bank.
-   Enable **Start on boot** and **Watchdog** once startup succeeds.
+4. Leave both host ports disabled for normal Home Assistant use. Start the
+   app, wait for the Control Plane to become ready and select **Open Web UI**.
+   Sign in with `ui_key`. The app uses Home Assistant Ingress and the native
+   Hindsight login. Enable **Show in sidebar** for quick access.
+5. Create a test bank, open its Documents view and reload the page. Enable
+   **Start on boot** and **Watchdog** once startup succeeds.
 
-Both listeners use HTTP. Use a private tunnel or a trusted HTTPS reverse proxy
-for remote access. Serve the UI at the root of its own hostname and forward the
-original host and protocol. HA Ingress uses a dynamic path, while the published
-Control Plane fixes its Next.js base path at build time. The native UI and login
-run at their original paths in this package.
+When upgrading from 0.1.0, keep both keys and existing model settings.
+Reload the Home Assistant frontend after updating. A stale link containing
+`None` belongs to the old direct-port configuration. Use **Open Web UI**
+from the updated app page.
+
+Ingress accepts only the Supervisor on internal port 8099. It adapts the
+upstream Next.js paths and scopes the UI cookie to the Ingress path.
+For another HA app, use the internal hostname shown on the app info page
+with port 8888. Optional host mappings expose HTTP for REST/MCP (8888)
+or the standalone UI (9999). They bypass the HA session and still require
+the corresponding Hindsight key. For remote direct access use a private
+tunnel or a trusted HTTPS proxy with a dedicated hostname.
 
 ## Choose models
 

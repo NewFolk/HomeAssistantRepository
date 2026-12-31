@@ -136,11 +136,17 @@ official slim index containing both Linux architectures. The existing
 OpenList command remains available. To prepare Hindsight metadata locally,
 run `python3 scripts/update_pinned_addon.py hindsight`.
 
+Install the browser test dependencies in a virtual environment with
+`python3 -m pip install playwright==1.66.1` and
+`python3 -m playwright install --only-shell chromium`. The test uses an isolated
+Docker subnet (172.30.32.0/24) to simulate the Supervisor source address.
+Run it on a development machine where that subnet is available.
+
 Build with `docker build -t local/hindsight:test hindsight` and run
 `python3 hindsight/tests/smoke.py local/hindsight:test`. An optional second
 argument supplies a previously published image to seed the upgrade test.
 The test uses disposable Docker volumes, a private network, synthetic keys
-and a local provider fixture. It exercises web login and JavaScript assets,
+and a local provider fixture. It exercises login, bank navigation and reload in Chromium behind simulated Ingress,
 REST, an MCP client session, retain/recall, container recreation and a
 stopped-volume archive restored into an empty volume. Actual HA backup
 restore and multilingual model quality require separate acceptance checks.
