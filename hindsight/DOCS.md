@@ -171,10 +171,14 @@ shared HA configuration directory is required.
    version and its pre-upgrade data together. Starting an older image on a
    database already migrated by a newer release can fail.
 
-The repository updater checks stable upstream releases and pins the
-multi-architecture index by digest. Its PR must pass native amd64 and aarch64
-CI, including a previous-image upgrade on a populated volume when a published
-baseline exists. HA controls installation of the resulting app release.
+[Update Hindsight](https://github.com/NewFolk/HomeAssistantRepository/actions/workflows/update-hindsight.yaml)
+runs daily at 07:53 UTC and supports manual runs. For a newer stable upstream
+release, including a major release, it pins the slim image by digest, bumps
+the app version and opens a PR with release notes. The workflow merges only
+after full CI passes for the same commit against an unchanged main branch.
+This includes native amd64 and aarch64 upgrades on populated volumes. Home
+Assistant controls installation of the published version. Test a protected
+HA backup restore on a separate system before entrusting important data.
 
 ## Acceptance on Home Assistant OS
 

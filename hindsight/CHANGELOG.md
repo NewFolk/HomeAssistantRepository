@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.3
+
+- Mark Hindsight stable in the Home Assistant store and document daily automatic release checks.
+- Keep the existing upstream image, settings, network access and storage layout.
+
 ## 0.1.2
 
 - Report missing provider settings, invalid endpoints and duplicate app keys together before starting services.
