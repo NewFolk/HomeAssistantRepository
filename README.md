@@ -9,7 +9,7 @@ automatically after full CI, including major releases. Failed tests block public
 
 - **[Hindsight](hindsight/DOCS.md)** (`hindsight`)
   - Shared agent memory with a web UI, REST API and MCP on amd64 and aarch64.
-  - Experimental. Supports private HA backups and multilingual model services.
+  - Supports private HA backups and multilingual model services.
 
 - **OpenList** (`openlist`)
   - A file-listing and sharing platform for many storage providers.

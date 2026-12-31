@@ -1,9 +1,8 @@
 name: Hindsight
-version: "0.1.2"
+version: "0.1.3"
 slug: hindsight
 description: Shared long-term memory for AI agents with a web UI, REST API and MCP.
 url: https://github.com/NewFolk/HomeAssistantRepository/tree/main/hindsight
-stage: experimental
 arch:
   - amd64
   - aarch64
