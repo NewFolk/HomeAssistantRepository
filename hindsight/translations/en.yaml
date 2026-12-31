@@ -1,0 +1,49 @@
+configuration:
+  api_key:
+    name: Memory API key
+    description: A random bearer secret of at least 32 characters for trusted REST and MCP clients.
+  ui_key:
+    name: Web UI access key
+    description: A separate random secret of at least 32 characters for the administrator login.
+  llm_provider:
+    name: Language model provider
+    description: Service used to extract facts, consolidate memories and generate reflections.
+  llm_model:
+    name: Language model
+    description: Model identifier accepted by your chosen LLM service.
+  llm_api_key:
+    name: Language model API key
+    description: Credential for the language model service.
+  llm_base_url:
+    name: Language model endpoint
+    description: Override the upstream default URL for the selected provider.
+  embeddings_provider:
+    name: Embedding provider
+    description: Use an OpenAI-compatible API or a Hugging Face Text Embeddings Inference server.
+  embeddings_model:
+    name: Embedding model
+    description: Model identifier for the OpenAI-compatible API. A TEI server selects its own model.
+  embeddings_api_key:
+    name: Embedding API key
+    description: Set for a separate OpenAI-compatible service. Keyless endpoints accept a placeholder.
+  embeddings_base_url:
+    name: Embedding endpoint
+    description: OpenAI-compatible base URL (usually ending in /v1) or the root of your TEI server.
+  reranker_provider:
+    name: Reranking
+    description: RRF uses fused search rankings. TEI and Cohere-compatible servers can rescore candidates.
+  reranker_base_url:
+    name: Reranking endpoint
+    description: Root of a TEI server or the base URL of a Cohere-compatible reranker.
+  reranker_model:
+    name: Reranking model
+    description: Model identifier for the Cohere-compatible provider.
+  reranker_api_key:
+    name: Reranking API key
+    description: Credential for the Cohere-compatible provider.
+  mcp_enabled:
+    name: Enable MCP
+    description: Serve Hindsight's built-in MCP endpoint on the memory API port.
+network:
+  8888/tcp: REST and MCP for trusted clients
+  9999/tcp: Administrator web UI
