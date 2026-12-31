@@ -127,3 +127,20 @@ add-on update is being validated, its workflow automatically queues a fresh run
 and closes only the unchanged superseded attempt. No user approval, personal token,
 or running Codex session is needed for these GitHub workflows. HA installation
 and unrelated human/fork PRs retain their own controls.
+
+## Hindsight releases
+
+The OpenList and Hindsight schedules call the same pinned-image update
+workflow. For Hindsight, the updater resolves the stable release to an
+official slim index containing both Linux architectures. The existing
+OpenList command remains available. To prepare Hindsight metadata locally,
+run `python3 scripts/update_pinned_addon.py hindsight`.
+
+Build with `docker build -t local/hindsight:test hindsight` and run
+`python3 hindsight/tests/smoke.py local/hindsight:test`. An optional second
+argument supplies a previously published image to seed the upgrade test.
+The test uses disposable Docker volumes, a private network, synthetic keys
+and a local provider fixture. It exercises web login and JavaScript assets,
+REST, an MCP client session, retain/recall, container recreation and a
+stopped-volume archive restored into an empty volume. Actual HA backup
+restore and multilingual model quality require separate acceptance checks.

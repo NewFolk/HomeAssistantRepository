@@ -1,0 +1,24 @@
+name: Update Hindsight
+
+on:
+  schedule:
+    - cron: "53 7 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: update-hindsight
+  cancel-in-progress: false
+
+jobs:
+  update:
+    permissions:
+      contents: write
+      pull-requests: write
+      actions: write
+    uses: ./.github/workflows/update-pinned-addon.yaml
+    with:
+      addon: hindsight
+      app_name: Hindsight

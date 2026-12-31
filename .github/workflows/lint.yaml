@@ -55,6 +55,7 @@ jobs:
           - google_workspace_mcp
           - openlist
           - wealthfolio
+          - hindsight
     steps:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -114,12 +115,13 @@ jobs:
       - name: Run ShellCheck
         run: shellcheck openlist/run.sh openlist/prepare-config.sh google_workspace_mcp/run.sh openlist/tests/smoke.sh wealthfolio/run.sh
 
-      - name: Lint Wealthfolio workflow YAML
+      - name: Lint release workflow YAML
         run: |
           docker run --rm \
             --volume "$GITHUB_WORKSPACE:/repo:ro" --workdir /repo \
             docker.io/rhysd/actionlint:1.7.12@sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667 \
-            .github/workflows/lint.yaml .github/workflows/update-wealthfolio.yaml .github/workflows/release-wealthfolio.yaml
+            .github/workflows/lint.yaml .github/workflows/update-wealthfolio.yaml .github/workflows/release-wealthfolio.yaml \
+            .github/workflows/update-openlist.yaml .github/workflows/update-hindsight.yaml .github/workflows/update-pinned-addon.yaml
 
   google-workspace-mcp:
     name: Google Workspace MCP (${{ matrix.arch }})
@@ -324,3 +326,47 @@ jobs:
           if-no-files-found: error
           retention-days: 2
           compression-level: 0
+
+  hindsight:
+    name: Hindsight (${{ matrix.arch }})
+    needs: [lint, shell]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 25
+    env:
+      ARCH: ${{ matrix.arch }}
+      BASELINE: ${{ inputs.wealthfolio_baseline_ref || inputs.google_workspace_baseline_ref || github.event.pull_request.base.sha || github.event.before }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: amd64
+            runner: ubuntu-latest
+          - arch: aarch64
+            runner: ubuntu-24.04-arm
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref || github.sha }}
+          persist-credentials: false
+
+      - name: Build candidate image
+        run: docker build --build-arg "BUILD_ARCH=$ARCH" -t local/hindsight:test hindsight
+
+      - name: Check out the published baseline
+        if: env.BASELINE != ''
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.BASELINE }}
+          path: .ci/hindsight-baseline
+          persist-credentials: false
+
+      - name: Test authenticated UI, REST, MCP, persisted memory and cold restore
+        shell: bash
+        run: |
+          baseline=.ci/hindsight-baseline/hindsight
+          if [[ -f "$baseline/Dockerfile" ]] && ! diff -qr "$baseline" hindsight; then
+            docker build --build-arg "BUILD_ARCH=$ARCH" -t local/hindsight:baseline "$baseline"
+            python3 hindsight/tests/smoke.py local/hindsight:test local/hindsight:baseline
+          else
+            python3 hindsight/tests/smoke.py local/hindsight:test
+          fi

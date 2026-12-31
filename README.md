@@ -7,6 +7,10 @@ automatically after full CI, including major releases. Failed tests block public
 
 ## Available add-ons
 
+- **[Hindsight](hindsight/DOCS.md)** (`hindsight`)
+  - Shared agent memory with a web UI, REST API and MCP on amd64 and aarch64.
+  - Experimental. Supports private HA backups and multilingual model services.
+
 - **OpenList** (`openlist`)
   - A file-listing and sharing platform for many storage providers.
   - Includes Home Assistant Ingress, persistent configuration, and access to `/share` and `/media`.
