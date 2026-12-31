@@ -5,58 +5,93 @@ import os
 from pathlib import Path
 import pwd
 import sys
+from urllib.parse import urlsplit
 
 
 def environment(options):
-    def required(name):
+    errors = []
+
+    def required(name, reason=""):
         value = options.get(name)
         if not isinstance(value, str) or not value.strip():
-            raise ValueError(f"Set {name} in the app configuration.")
+            errors.append(f"Set {name}{reason}.")
+            return ""
         return value
+
+    def endpoint(name, reason=""):
+        value = required(name, reason) if reason else options.get(name)
+        if not value:
+            return ""
+        try:
+            url = urlsplit(value)
+            if (url.scheme in ("http", "https") and url.hostname and url.username is None
+                    and url.port != 0 and not url.fragment and not any(c.isspace() for c in value)):
+                return value
+        except ValueError:
+            pass
+        errors.append(f"Use an HTTP(S) URL without embedded credentials or fragments for {name}.")
+        return ""
 
     api_key = required("api_key")
     ui_key = required("ui_key")
-    if min(len(ui_key.strip()), len(api_key.strip())) < 32 or api_key == ui_key:
-        raise ValueError("Set distinct api_key and ui_key values of at least 32 characters.")
-    if not api_key.isascii() or any(not 33 <= ord(c) <= 126 for c in api_key):
-        raise ValueError("Use printable ASCII without spaces for api_key (HTTP bearer token).")
+    if api_key and ui_key and api_key.strip() == ui_key.strip():
+        errors.append("Use different secrets for api_key and ui_key.")
+    for name, value in (("api_key", api_key), ("ui_key", ui_key)):
+        if value and len(value.strip()) < 32:
+            errors.append(f"Use at least 32 characters for {name}.")
+    if any(not 33 <= ord(c) <= 126 for c in api_key):
+        errors.append("Use printable ASCII without spaces for api_key (HTTP bearer token).")
 
+    llm = required("llm_provider")
+    embeddings = required("embeddings_provider")
+    reranker = required("reranker_provider")
+    llm_url = endpoint("llm_base_url", " for Ollama on another host" if llm == "ollama" else "")
+    llm_key = options.get("llm_api_key") if llm == "ollama" else required("llm_api_key", " for this LLM")
     env = {
         "HINDSIGHT_CP_ACCESS_KEY": ui_key,
         "HINDSIGHT_CP_DATAPLANE_API_KEY": api_key,
         "HINDSIGHT_API_TENANT_API_KEY": api_key,
         "HINDSIGHT_API_MCP_ENABLED": str(options["mcp_enabled"]).lower(),
-        "HINDSIGHT_API_LLM_PROVIDER": required("llm_provider"),
+        "HINDSIGHT_API_LLM_PROVIDER": llm,
         "HINDSIGHT_API_LLM_MODEL": required("llm_model"),
-        "HINDSIGHT_API_EMBEDDINGS_PROVIDER": required("embeddings_provider"),
-        "HINDSIGHT_API_RERANKER_PROVIDER": required("reranker_provider"),
+        "HINDSIGHT_API_EMBEDDINGS_PROVIDER": embeddings,
+        "HINDSIGHT_API_RERANKER_PROVIDER": reranker,
     }
-    for option in ("llm_api_key", "llm_base_url"):
-        if options.get(option):
-            env["HINDSIGHT_API_" + option.upper()] = options[option]
+    if llm_url:
+        env["HINDSIGHT_API_LLM_BASE_URL"] = llm_url
+    if llm_key:
+        env["HINDSIGHT_API_LLM_API_KEY"] = llm_key
 
-    if options["embeddings_provider"] == "tei":
-        env["HINDSIGHT_API_EMBEDDINGS_TEI_URL"] = required("embeddings_base_url")
-    else:
+    if embeddings == "tei":
+        env["HINDSIGHT_API_EMBEDDINGS_TEI_URL"] = endpoint("embeddings_base_url", " for TEI embeddings")
+    elif embeddings == "openai":
         env["HINDSIGHT_API_EMBEDDINGS_OPENAI_MODEL"] = required("embeddings_model")
-        # Only share credentials for the same OpenAI-compatible endpoint.
-        same_endpoint = options["llm_provider"] == "openai" and (
-            options.get("llm_base_url") or "https://api.openai.com/v1"
-        ).rstrip("/") == (options.get("embeddings_base_url") or "https://api.openai.com/v1").rstrip("/")
-        key = options.get("embeddings_api_key") or (same_endpoint and options.get("llm_api_key"))
-        if not key:
-            raise ValueError("Set embeddings_api_key for the embedding endpoint (use 'local' for a keyless server).")
+        embed_url = endpoint("embeddings_base_url")
+        if embed_url:
+            env["HINDSIGHT_API_EMBEDDINGS_OPENAI_BASE_URL"] = embed_url
+        default = "https://api.openai.com/v1"
+        same_endpoint = llm == "openai" and (llm_url or default).rstrip("/") == (embed_url or default).rstrip("/")
+        if same_endpoint and not options.get("embeddings_api_key"):
+            key = llm_key
+        else:
+            key = required("embeddings_api_key", " for this embedding endpoint (use 'local' if keyless)")
         env["HINDSIGHT_API_EMBEDDINGS_OPENAI_API_KEY"] = key
-        if options.get("embeddings_base_url"):
-            env["HINDSIGHT_API_EMBEDDINGS_OPENAI_BASE_URL"] = options["embeddings_base_url"]
+    else:
+        errors.append("Choose openai or tei for embeddings_provider.")
 
-    if options["reranker_provider"] == "tei":
-        env["HINDSIGHT_API_RERANKER_TEI_URL"] = required("reranker_base_url")
-    elif options["reranker_provider"] == "cohere":
-        env["HINDSIGHT_API_RERANKER_COHERE_MODEL"] = required("reranker_model")
-        env["HINDSIGHT_API_RERANKER_COHERE_API_KEY"] = required("reranker_api_key")
-        if options.get("reranker_base_url"):
-            env["HINDSIGHT_API_RERANKER_COHERE_BASE_URL"] = options["reranker_base_url"]
+    if reranker == "tei":
+        env["HINDSIGHT_API_RERANKER_TEI_URL"] = endpoint("reranker_base_url", " for TEI reranking")
+    elif reranker == "cohere":
+        env["HINDSIGHT_API_RERANKER_COHERE_MODEL"] = required("reranker_model", " for Cohere")
+        env["HINDSIGHT_API_RERANKER_COHERE_API_KEY"] = required("reranker_api_key", " for Cohere")
+        rerank_url = endpoint("reranker_base_url")
+        if rerank_url:
+            env["HINDSIGHT_API_RERANKER_COHERE_BASE_URL"] = rerank_url
+    elif reranker != "rrf":
+        errors.append("Choose rrf, tei or cohere for reranker_provider.")
+
+    if errors:
+        raise ValueError("Check Home Assistant Configuration:\n- " + "\n- ".join(errors))
     return env
 
 

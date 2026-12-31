@@ -1,5 +1,5 @@
 name: Hindsight
-version: "0.1.1"
+version: "0.1.2"
 slug: hindsight
 description: Shared long-term memory for AI agents with a web UI, REST API and MCP.
 url: https://github.com/NewFolk/HomeAssistantRepository/tree/main/hindsight
@@ -29,7 +29,7 @@ schema:
   api_key: password(32,)
   ui_key: password(32,)
   llm_provider: list(openai|anthropic|gemini|ollama|openrouter|groq)
-  llm_model: str
+  llm_model: str(1,)
   llm_api_key: password?
   llm_base_url: url?
   embeddings_provider: list(openai|tei)

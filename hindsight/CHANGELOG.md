@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.2
+
+- Report missing provider settings, invalid endpoints and duplicate app keys together before starting services.
+- Explain TEI, Cohere and shared OpenAI credentials in the Home Assistant form and installation guide.
+- Extend release checks for provider routing, Ingress sessions and MCP recall.
+
 ## 0.1.1
 
 - Open the Control Plane through Home Assistant Ingress with the native UI login, even when both host ports are disabled.
